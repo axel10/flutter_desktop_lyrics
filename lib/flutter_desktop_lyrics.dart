@@ -9,6 +9,7 @@ export 'src/controller/desktop_lyrics_controller.dart';
 export 'src/ui/apple_karaoke_text.dart';
 export 'src/ui/desktop_lyrics_view.dart';
 export 'src/ui/desktop_lyrics_window_app.dart';
+export 'src/ui/interlude_dots_widget.dart';
 
 import 'src/controller/desktop_lyrics_controller.dart';
 import 'src/ui/desktop_lyrics_window_app.dart';

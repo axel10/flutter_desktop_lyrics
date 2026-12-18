@@ -40,15 +40,19 @@ class DesktopLyricWord {
 
 class DesktopLyricLine {
   final int timestampMs;
+  final int? endTimestampMs;
   final String text;
   final String? translation;
   final List<DesktopLyricWord>? words;
+  final bool isInterlude;
 
   const DesktopLyricLine({
     required this.timestampMs,
+    this.endTimestampMs,
     required this.text,
     this.translation,
     this.words,
+    this.isInterlude = false,
   });
 
   bool get isKaraoke => words != null && words!.isNotEmpty;
@@ -56,19 +60,23 @@ class DesktopLyricLine {
   factory DesktopLyricLine.fromJson(Map<String, dynamic> json) {
     return DesktopLyricLine(
       timestampMs: json['timestampMs'] as int? ?? 0,
+      endTimestampMs: json['endTimestampMs'] as int?,
       text: json['text'] as String? ?? '',
       translation: json['translation'] as String?,
       words: (json['words'] as List<dynamic>?)
           ?.map((e) => DesktopLyricWord.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
+      isInterlude: json['isInterlude'] as bool? ?? false,
     );
   }
 
   Map<String, dynamic> toJson() => {
         'timestampMs': timestampMs,
+        if (endTimestampMs != null) 'endTimestampMs': endTimestampMs,
         'text': text,
         if (translation != null) 'translation': translation,
         if (words != null) 'words': words!.map((w) => w.toJson()).toList(),
+        if (isInterlude) 'isInterlude': isInterlude,
       };
 
   @override
@@ -77,15 +85,19 @@ class DesktopLyricLine {
       other is DesktopLyricLine &&
           runtimeType == other.runtimeType &&
           timestampMs == other.timestampMs &&
+          endTimestampMs == other.endTimestampMs &&
           text == other.text &&
           translation == other.translation &&
+          isInterlude == other.isInterlude &&
           listEquals(words, other.words);
 
   @override
   int get hashCode => Object.hash(
         timestampMs,
+        endTimestampMs,
         text,
         translation,
+        isInterlude,
         words != null ? Object.hashAll(words!) : null,
       );
 }
@@ -94,6 +106,7 @@ class DesktopPlaybackState {
   final bool isPlaying;
   final int positionMs;
   final int timestampMs;
+  final double playbackSpeed;
   final String title;
   final String artist;
 
@@ -101,15 +114,19 @@ class DesktopPlaybackState {
     required this.isPlaying,
     required this.positionMs,
     required this.timestampMs,
+    this.playbackSpeed = 1.0,
     this.title = '',
     this.artist = '',
   });
 
   factory DesktopPlaybackState.fromJson(Map<String, dynamic> json) {
+    final rawSpeed = (json['playbackSpeed'] as num?)?.toDouble();
+    final playbackSpeed = (rawSpeed != null && rawSpeed > 0) ? rawSpeed : 1.0;
     return DesktopPlaybackState(
       isPlaying: json['isPlaying'] as bool? ?? false,
       positionMs: json['positionMs'] as int? ?? 0,
       timestampMs: json['timestampMs'] as int? ?? DateTime.now().millisecondsSinceEpoch,
+      playbackSpeed: playbackSpeed,
       title: json['title'] as String? ?? '',
       artist: json['artist'] as String? ?? '',
     );
@@ -119,6 +136,7 @@ class DesktopPlaybackState {
         'isPlaying': isPlaying,
         'positionMs': positionMs,
         'timestampMs': timestampMs,
+        'playbackSpeed': playbackSpeed,
         'title': title,
         'artist': artist,
       };

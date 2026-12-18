@@ -5,6 +5,7 @@ import '../models/lyrics_data.dart';
 import '../models/lyrics_action.dart';
 import '../platform/lyrics_native_window.dart';
 import 'apple_karaoke_text.dart';
+import 'interlude_dots_widget.dart';
 
 const List<String> _defaultFontFamilyFallback = [
   'Microsoft YaHei UI',
@@ -43,6 +44,7 @@ class _DesktopLyricsViewState extends State<DesktopLyricsView>
   DateTime _lastSyncTime = DateTime.now();
   int _lastSyncPositionMs = 0;
   bool _isPlaying = false;
+  double _playbackSpeed = 1.0;
   final ValueNotifier<int> _currentInterpolatedMsNotifier = ValueNotifier<int>(0);
 
   bool _isHovered = false;
@@ -57,12 +59,16 @@ class _DesktopLyricsViewState extends State<DesktopLyricsView>
     _lastSyncPositionMs = widget.playbackState.positionMs;
     _lastSyncTime = DateTime.fromMillisecondsSinceEpoch(widget.playbackState.timestampMs);
     _isPlaying = widget.playbackState.isPlaying;
+    _playbackSpeed = widget.playbackState.playbackSpeed;
     _currentInterpolatedMsNotifier.value = _lastSyncPositionMs;
 
     _ticker = createTicker((_) {
       if (_isPlaying) {
         final elapsedMs = DateTime.now().difference(_lastSyncTime).inMilliseconds;
-        _currentInterpolatedMsNotifier.value = _lastSyncPositionMs + elapsedMs;
+        final scaledElapsedMs = (_playbackSpeed - 1.0).abs() > 0.001 && _playbackSpeed > 0
+            ? (elapsedMs * _playbackSpeed).round()
+            : elapsedMs;
+        _currentInterpolatedMsNotifier.value = _lastSyncPositionMs + scaledElapsedMs;
       }
     });
 
@@ -74,10 +80,12 @@ class _DesktopLyricsViewState extends State<DesktopLyricsView>
     super.didUpdateWidget(oldWidget);
     if (widget.playbackState.positionMs != oldWidget.playbackState.positionMs ||
         widget.playbackState.isPlaying != oldWidget.playbackState.isPlaying ||
-        widget.playbackState.timestampMs != oldWidget.playbackState.timestampMs) {
+        widget.playbackState.timestampMs != oldWidget.playbackState.timestampMs ||
+        widget.playbackState.playbackSpeed != oldWidget.playbackState.playbackSpeed) {
       _lastSyncPositionMs = widget.playbackState.positionMs;
       _lastSyncTime = DateTime.fromMillisecondsSinceEpoch(widget.playbackState.timestampMs);
       _isPlaying = widget.playbackState.isPlaying;
+      _playbackSpeed = widget.playbackState.playbackSpeed;
       _currentInterpolatedMsNotifier.value = _lastSyncPositionMs;
       _updateTicker();
     }
@@ -141,7 +149,12 @@ class _DesktopLyricsViewState extends State<DesktopLyricsView>
   @override
   Widget build(BuildContext context) {
     final line = widget.currentLine;
-    final hasTranslation = line?.translation != null && line!.translation!.trim().isNotEmpty;
+    final isInterlude =
+        line != null && line.isInterlude && line.endTimestampMs != null;
+    final hasTranslation = line != null &&
+        !isInterlude &&
+        line.translation != null &&
+        line.translation!.trim().isNotEmpty;
 
     return MouseRegion(
       hitTestBehavior: HitTestBehavior.opaque,
@@ -212,8 +225,20 @@ class _DesktopLyricsViewState extends State<DesktopLyricsView>
                               ? CrossAxisAlignment.start
                               : CrossAxisAlignment.center,
                           children: [
-                            // 3.1 原文行（支持自动折行与逐字平滑扫光）
-                            if (line != null)
+                            // 3.1 原文行（支持伴奏三点进度指示、自动折行与逐字平滑扫光）
+                            if (isInterlude)
+                              ValueListenableBuilder<int>(
+                                valueListenable: _currentInterpolatedMsNotifier,
+                                builder: (context, currentMs, _) {
+                                  return DesktopInterludeDotsWidget(
+                                    startMs: line.timestampMs,
+                                    endMs: line.endTimestampMs!,
+                                    currentMs: currentMs,
+                                    style: widget.style,
+                                  );
+                                },
+                              )
+                            else if (line != null)
                               ValueListenableBuilder<int>(
                                 valueListenable: _currentInterpolatedMsNotifier,
                                 builder: (context, currentMs, _) {

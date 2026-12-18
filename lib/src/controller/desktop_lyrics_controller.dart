@@ -240,6 +240,7 @@ class DesktopLyricsController extends ChangeNotifier {
   Future<void> updatePlaybackState({
     required bool isPlaying,
     required int positionMs,
+    double? playbackSpeed,
     String? title,
     String? artist,
   }) async {
@@ -247,6 +248,9 @@ class DesktopLyricsController extends ChangeNotifier {
       isPlaying: isPlaying,
       positionMs: positionMs,
       timestampMs: DateTime.now().millisecondsSinceEpoch,
+      playbackSpeed: (playbackSpeed != null && playbackSpeed > 0)
+          ? playbackSpeed
+          : _playbackState.playbackSpeed,
       title: title ?? _playbackState.title,
       artist: artist ?? _playbackState.artist,
     );
